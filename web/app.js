@@ -39,7 +39,10 @@ const RETRO = {
   "监控中…":"正在进行监控…", "请求失败":"请求发生了失败",
   "全部正常":"全部正常", "存在异常":"存在异常", "体检完成":"体检已经完成",
   "语言 / Language":"语言 / Language", "切换全站文字的表现方式":"切换全站文字的表现方式",
-  "语言已切换":"语言已经被切换", "体检预期（可选）":"体检的预期（可选的）",
+  "语言已切换":"语言已经被切换", "过场动画":"过场的动画",
+  "切换页面时的彩虹转场":"切换页面时出现的彩虹色的转场",
+  "过场动画已开启":"过场动画已经被开启", "过场动画已关闭":"过场动画已经被关闭",
+  "体检预期（可选）":"体检的预期（可选的）",
   "预期对照":"预期的对照", "网关延迟":"网关的延迟", "外网延迟":"外网的延迟",
   "预期":"预期", "实际":"实际", "结果":"结果", "你的猜测":"您的猜测",
   "先写下你猜的结果，检测完成后对照实际——看看网络有没有让你失望。":"请先写下您猜测的结果，在检测完成之后与实际的进行对照——看看网络有没有让您感到失望。",
@@ -91,6 +94,10 @@ const DICT = {
   "语言 / Language":{"wen":"語言 / Language","en":"Language / 语言"},
   "切换全站文字的表现方式":{"wen":"切換全站文字的表現方式","en":"Switch how all text appears"},
   "语言已切换":{"wen":"語言已切換","en":"Language switched"},
+  "过场动画":{"wen":"過場動畫","en":"Page transition"},
+  "切换页面时的彩虹转场":{"wen":"切換頁面時的彩虹轉場","en":"Rainbow wipe when switching pages"},
+  "过场动画已开启":{"wen":"過場動畫已開啟","en":"Transition on"},
+  "过场动画已关闭":{"wen":"過場動畫已關閉","en":"Transition off"},
   "体检预期（可选）":{"wen":"體檢預期（可選）","en":"Expectations (optional)"},
   "预期对照":{"wen":"預期對照","en":"Expectation vs Reality"},
   "网关延迟":{"wen":"網關延遲","en":"Gateway latency"}, "外网延迟":{"wen":"外網延遲","en":"Internet latency"},
@@ -178,6 +185,11 @@ function log(el, msg) {
 
 /* ===== 转场 / 翻页 / 图标动画 ===== */
 const wipe=$("#pageWipe"), wipeLogo=$("#wipeLogo"); let wipeBusy=false;
+// 过场动画开关：默认开；系统开了"减少动态效果"且用户没手动选过时默认关
+const savedWipe=localStorage.getItem("netlab-wipe");
+let wipeOn = savedWipe ? savedWipe==="on" : !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wipeSwitch=$("#wipeSwitch");
+if(wipeSwitch) wipeSwitch.setAttribute("aria-checked", wipeOn?"true":"false");
 function revealActivePage(force=false){
   const page=$(".page.active"); if(!page) return;
   if(page.classList.contains("reveal") && !force) return;
@@ -188,6 +200,7 @@ function revealActivePage(force=false){
 }
 function stagger(nodes,start=0){ nodes.forEach((n,i)=>n.style.setProperty("--step",start+i)); }
 function playWipe(swap, after){
+  if(!wipeOn){ swap(); revealActivePage(); if(after) after(); return; }
   if(wipeBusy) return; wipeBusy=true;
   wipe.classList.remove("leaving"); wipe.classList.add("playing");
   wipeLogo.classList.remove("hide"); wipeLogo.classList.add("show");
@@ -195,6 +208,12 @@ function playWipe(swap, after){
     wipeLogo.classList.remove("show"); wipeLogo.classList.add("hide");
     setTimeout(()=>{ wipe.classList.remove("leaving"); wipeLogo.classList.remove("hide"); wipeBusy=false; revealActivePage(); if(after) after(); },380); },480);
 }
+if(wipeSwitch) wipeSwitch.addEventListener("click",()=>{
+  wipeOn=!wipeOn; localStorage.setItem("netlab-wipe",wipeOn?"on":"off");
+  wipeSwitch.setAttribute("aria-checked",wipeOn?"true":"false");
+  toast(wipeOn?"过场动画已开启":"过场动画已关闭");
+  if(wipeOn) playWipe(()=>{});   // 打开时现场演示一次
+});
 function animIcon(el,cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   el.addEventListener("animationend",()=>el.classList.remove(cls),{once:true}); }
 function setBtn(btn,ico,label){
