@@ -11,8 +11,8 @@ if(!LANGS.some(o=>o[0]===lang)) lang="zh";
 const RETRO = {
   "网络体检":"网络健康检查", "实时监控":"实时的监控", "设备扫描":"设备进行扫描",
   "端口探测":"端口的探测", "本地服务":"本地的服务", "折腾日志":"折腾的记录",
-  "功能模块":"功能的模块", "本机网络":"本地的网络", "只读安全模式":"被声明的只读安全模式",
-  "不修改任何网络配置":"不修改任何的网络配置", "家庭网络驾驶舱":"家庭网络的驾驶舱",
+  "功能模块":"功能的模块", "本机网络":"本地的网络", "语言切换":"語言切換", "只读诊断模式":"被声明的只读诊断模式",
+  "不修改本机网络配置":"不修改本地的网络配置", "家庭网络驾驶舱":"家庭网络的驾驶舱",
   "一次看清本机、网关、DNS 和外网状态":"一次看清本地、网关、DNS 和之外的事物的状态",
   "给你的网络做一次全身体检":"为您的网络进行一次全身的健康检查",
   "检测本机配置、网关连通、DNS 解析与外网可达性。全程只读，放心跑。":"检测本地配置、网关连通、DNS 解析与之外的事物的可达性。全程只读，请放心地进行运行。",
@@ -54,8 +54,9 @@ const DICT = {
   "设备扫描":{"wen":"設備掃描","en":"Device Scan"}, "端口探测":{"wen":"端口探測","en":"Port Probe"},
   "本地服务":{"wen":"本地服務","en":"Local Server"}, "折腾日志":{"wen":"折騰日誌","en":"Tinkering Log"},
   "功能模块":{"wen":"功能模組","en":"Modules"}, "本机网络":{"wen":"本機網絡","en":"Local Network"},
-  "只读安全模式":{"wen":"唯讀安全模式","en":"Read-only Safe Mode"},
-  "不修改任何网络配置":{"wen":"不修改任何網絡配置","en":"Modifies no network settings"},
+  "只读诊断模式":{"wen":"唯讀診斷模式","en":"Read-only diagnostics"},
+  "语言切换":{"wen":"語言切換","en":"Language"},
+  "不修改本机网络配置":{"wen":"不修改本機網絡配置","en":"Modifies no local settings"},
   "家庭网络驾驶舱":{"wen":"家庭網絡駕駛艙","en":"Home Network Cockpit"},
   "一次看清本机、网关、DNS 和外网状态":{"wen":"一次看清本機、網關、DNS 與外網狀態","en":"See your host, gateway, DNS and internet at a glance"},
   "给你的网络做一次全身体检":{"wen":"為你的網絡做一次全身體檢","en":"Give your network a full checkup"},
@@ -138,6 +139,9 @@ function localize(root){
   walkText(n=>{ const src=cacheSrc(n); const out=TX(src); if(n.nodeValue!==out) n.nodeValue=out; },root);
 }
 function applyLang(){
+  const LM={zh:"zh-CN",retro:"zh-CN",cat:"zh-CN",wen:"zh-Hant",en:"en"};
+  document.documentElement.lang=LM[lang]||"zh-CN";
+  const ls=$("#langSelect"); if(ls) ls.setAttribute("aria-label",TX("语言切换"));
   walkText(n=>{
     const p=n.parentElement;
     if(p&&p.dataset.raw!==undefined){ n.nodeValue=`[${p.dataset.ts}] ${TX(p.dataset.raw)}\n`; return; }
@@ -348,13 +352,13 @@ document.querySelector(".hero .btn").addEventListener("click", async () => {
         if(guess!==r.internet.ok) lines.push(`外网：你说「${expNet}」，实际${r.internet.ok?"通着":"断了"}。现实又赢了你一局。`);
         else lines.push(`外网：你说「${expNet}」，你赢了，这次它很给面子。`); }
       if(!lines.length) lines.push("你没填预期，那就没得比——空白的答案永远不会被判错。");
-      const panel=$("#verdictPanel"); panel.style.display="block";
+      const panel=$("#verdictPanel"); panel.classList.remove("is-hidden");
       const v=$("#verdictText"); v.innerHTML="";
       lines.forEach(t=>{ const d=document.createElement("div"); d.className="verdict-line"; d.textContent=t;
         d._src=t; if(d.firstChild) d.firstChild._src=t; v.appendChild(d); });
       panel.classList.remove("enter"); void panel.offsetWidth; panel.classList.add("enter");
     } else {
-      $("#verdictPanel").style.display="none";
+      $("#verdictPanel").classList.add("is-hidden");
     }
   } catch (e) {
     log($("#healthLog"), "体检失败：" + e.message);
@@ -455,7 +459,6 @@ DICT["请填写目标主机和至少一个有效端口"]={wen:"請填寫目標�
 DICT["探测完成"]={wen:"探測完成",en:"Probe done"}; DICT["个端口开放"]={wen:"個端口開放",en:" ports open"};
 
 /* ===== 本地服务 ===== */
-$("#srvDir").value = "";
 $("#srvBtn").addEventListener("click", async () => {
   const btn=$("#srvBtn");
   if(btn.dataset.running==="1"){
