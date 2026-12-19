@@ -410,6 +410,14 @@ def _lock_window(hwnd):
         time.sleep(1.2)
         if not u.IsWindow(hwnd):
             return
+        # Chromium 在 restore / 重建非客户区时可能把样式位加回来，持续清掉
+        cur = u.GetWindowLongW(hwnd, GWL_STYLE)
+        if cur & (WS_MAXIMIZEBOX | WS_THICKFRAME):
+            u.SetWindowLongW(hwnd, GWL_STYLE,
+                             cur & ~WS_MAXIMIZEBOX & ~WS_THICKFRAME)
+            u.SetWindowPos(hwnd, None, 0, 0, 0, 0,
+                           SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER
+                           | SWP_NOACTIVATE | SWP_FRAMECHANGED)
         r = wintypes.RECT()
         u.GetWindowRect(hwnd, ctypes.byref(r))
         w, h = r.right - r.left, r.bottom - r.top
