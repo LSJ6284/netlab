@@ -11,15 +11,15 @@
 </head>
 <body>
 <div class="brand-bar"><i></i><i></i><i></i><i></i></div>
-<div class="page-wipe" id="pageWipe" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i><i style="--n:10"></i><i style="--n:11"></i></div>
+<div class="page-wipe" id="pageWipe" aria-hidden="true"><div class="wipe-track"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i><i style="--n:10"></i><i style="--n:11"></i></div></div>
 <div class="wipe-logo" id="wipeLogo" aria-hidden="true">NetLab</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
       <img class="brand-logo" src="/logo.svg" alt="NetLab">
-      <div class="brand-text"><strong>NetLab</strong><span>家庭网络驾驶舱</span></div>
+      <div class="brand-text"><strong id="brandFlap" aria-label="NetLab"></strong><span>家庭网络驾驶舱</span></div>
     </div>
-
     <div class="nav-label">功能模块</div>
     <nav class="nav">
       <button class="nav-item active" data-page="health"><span class="ico">◉</span>网络体检</button>
@@ -29,7 +29,6 @@
       <button class="nav-item" data-page="server"><span class="ico">▷</span>本地服务</button>
       <button class="nav-item" data-page="notes"><span class="ico">✎</span>折腾日志</button>
     </nav>
-
     <div class="side-bottom">
       <div class="side-card">
         <div class="side-card-label">本机网络</div>
@@ -37,20 +36,18 @@
         <div class="kv"><span>网关</span><b id="side-gw">—</b></div>
         <div class="kv"><span>主机</span><b id="side-host">—</b></div>
       </div>
-      <div class="safe-badge"><span class="pulse"></span>只读安全模式<br><small>不修改任何网络配置</small></div>
+      <div class="safe-badge"><span class="pulse"></span><div><span>只读安全模式</span><br><small>不修改任何网络配置</small></div></div>
+      <div class="retro-row"><div class="rl"><b>语言 / Language</b>切换全站文字的表现方式</div><select class="lang-select" id="langSelect" aria-label="语言切换"><option value="zh">中文</option><option value="retro">复古中文</option><option value="cat">猫</option><option value="wen">文言文</option><option value="en">English</option></select></div>
       <div class="side-actions">
-        <button class="mini-btn" id="themeBtn" title="切换明暗主题">◐ 明暗</button>
-        <button class="mini-btn danger" id="quitBtn" title="关闭本地服务">⏻ 退出</button>
+        <button class="mini-btn" id="themeBtn"><span class="ico">◐</span> 明暗</button>
+        <button class="mini-btn danger" id="quitBtn"><span class="ico">⏻</span> 退出</button>
       </div>
     </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <div>
-        <h1 id="pageTitle">网络体检</h1>
-        <p id="pageDesc">一次看清本机、网关、DNS 和外网状态</p>
-      </div>
+      <div><h1 id="pageTitle">网络体检</h1><p id="pageDesc">一次看清本机、网关、DNS 和外网状态</p></div>
       <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">就绪</span></div>
     </header>
 
@@ -58,55 +55,48 @@
       <!-- 网络体检 -->
       <section class="page active" id="page-health">
         <div class="hero">
-          <div>
-            <h2>给你的网络做一次全身体检</h2>
-            <p>检测本机配置、网关连通、DNS 解析与外网可达性。全程只读，放心跑。</p>
+          <div><h2>给你的网络做一次全身体检</h2><p>检测本机配置、网关连通、DNS 解析与外网可达性。全程只读，放心跑。</p></div>
+          <button class="btn primary" id="healthBtn">开始体检 <span class="btn-ico">→</span></button>
+        </div>
+        <div class="panel expect-panel" id="expectPanel">
+          <div class="panel-title">体检预期（可选）</div>
+          <p class="hint">先写下你猜的结果，检测完成后对照实际——看看网络有没有让你失望。</p>
+          <div class="expect-grid">
+            <label>网关延迟 <span class="mono">ms</span><input class="input mono" id="expGw" placeholder="如 5"></label>
+            <label>外网延迟 <span class="mono">ms</span><input class="input mono" id="expExt" placeholder="如 20"></label>
+            <label>DNS 解析 <input class="input" id="expDns" placeholder="如 正常 / 失败"></label>
+            <label>外网状态 <input class="input" id="expNet" placeholder="如 通 / 断"></label>
           </div>
-          <button class="btn primary" id="healthBtn">开始体检 <span>→</span></button>
         </div>
         <div class="metric-grid" id="healthGrid">
-          <div class="metric" data-key="ip"><label>本机 IPv4</label><div class="metric-value">—</div><div class="metric-badge">静态信息</div></div>
-          <div class="metric" data-key="mask"><label>子网掩码</label><div class="metric-value">—</div><div class="metric-badge">静态信息</div></div>
-          <div class="metric" data-key="gw"><label>默认网关</label><div class="metric-value">—</div><div class="metric-badge">静态信息</div></div>
-          <div class="metric" data-key="dns"><label>DNS 服务器</label><div class="metric-value">—</div><div class="metric-badge">静态信息</div></div>
-          <div class="metric" data-key="gateway"><label>网关连通性</label><div class="metric-value">—</div><div class="metric-badge">等待检测</div></div>
-          <div class="metric" data-key="resolve"><label>DNS 解析</label><div class="metric-value">—</div><div class="metric-badge">等待检测</div></div>
-          <div class="metric" data-key="internet"><label>外网连通性</label><div class="metric-value">—</div><div class="metric-badge">等待检测</div></div>
+          <div class="metric" data-key="ip"><label class="m-label">本机 IPv4</label><div class="m-value">—</div><div class="m-badge">静态信息</div></div>
+          <div class="metric" data-key="mask"><label class="m-label">子网掩码</label><div class="m-value">—</div><div class="m-badge">静态信息</div></div>
+          <div class="metric" data-key="gw"><label class="m-label">默认网关</label><div class="m-value">—</div><div class="m-badge">静态信息</div></div>
+          <div class="metric" data-key="dns"><label class="m-label">DNS 服务器</label><div class="m-value">—</div><div class="m-badge">静态信息</div></div>
+          <div class="metric" data-key="gateway"><label class="m-label">网关连通性</label><div class="m-value">—</div><div class="m-badge">等待检测</div></div>
+          <div class="metric" data-key="resolve"><label class="m-label">DNS 解析</label><div class="m-value">—</div><div class="m-badge">等待检测</div></div>
+          <div class="metric" data-key="internet"><label class="m-label">外网连通性</label><div class="m-value">—</div><div class="m-badge">等待检测</div></div>
         </div>
-        <div class="panel log-panel">
-          <div class="panel-title">体检日志</div>
-          <pre class="log" id="healthLog">等待体检…</pre>
+        <div class="panel log-panel"><div class="panel-title">体检日志</div><pre class="log" id="healthLog">等待体检…</pre></div>
+        <div class="panel verdict-panel" id="verdictPanel" style="display:none">
+          <div class="panel-title">预期对照</div>
+          <div class="verdict" id="verdictText"></div>
         </div>
       </section>
 
       <!-- 实时监控 -->
       <section class="page" id="page-monitor">
-        <div class="toolbar">
-          <button class="btn primary" id="monitorBtn">▶ 开始监控</button>
-          <div class="stats" id="monitorStats">等待启动</div>
-        </div>
+        <div class="toolbar"><button class="btn primary" id="monitorBtn"><span class="btn-ico">▶</span> <span class="btn-label">开始监控</span></button><div class="stats" id="monitorStats">等待启动</div></div>
         <div class="panel chart-panel">
-          <div class="chart-head">
-            <div class="panel-title">延迟曲线</div>
-            <div class="legend">
-              <span><i style="background:var(--chart-gw)"></i>网关</span>
-              <span><i style="background:var(--chart-ext)"></i>外网</span>
-            </div>
-          </div>
+          <div class="chart-head"><div class="panel-title">延迟曲线</div><div class="legend"><span><i style="background:var(--chart-gw)"></i>网关</span><span><i style="background:var(--chart-ext)"></i>外网</span></div></div>
           <canvas id="chart"></canvas>
         </div>
-        <div class="panel log-panel">
-          <div class="panel-title">掉线 / 事件记录</div>
-          <pre class="log" id="monitorLog">尚未开始监控。</pre>
-        </div>
+        <div class="panel log-panel"><div class="panel-title">掉线 / 事件记录</div><pre class="log" id="monitorLog">尚未开始监控。</pre></div>
       </section>
 
       <!-- 设备扫描 -->
       <section class="page" id="page-devices">
-        <div class="toolbar">
-          <button class="btn primary" id="deviceBtn">刷新设备列表</button>
-          <div class="stats" id="deviceCount">—</div>
-        </div>
+        <div class="toolbar"><button class="btn primary" id="deviceBtn">刷新设备列表</button><div class="stats" id="deviceCount">—</div></div>
         <div class="panel table-panel">
           <table class="data-table">
             <thead><tr><th>IP 地址</th><th>MAC 地址</th><th>厂商推测</th><th>ARP 类型</th><th>标记</th></tr></thead>
@@ -118,11 +108,7 @@
 
       <!-- 端口探测 -->
       <section class="page" id="page-ports">
-        <div class="toolbar wrap">
-          <label>目标主机 <input id="portHost" class="input mono" value="192.168.1.1"></label>
-          <label>端口 <input id="portList" class="input mono wide" value="21,22,23,53,80,443,445,8080"></label>
-          <button class="btn primary" id="portBtn">开始探测</button>
-        </div>
+        <div class="toolbar wrap"><label>目标主机 <input id="portHost" class="input mono" value="192.168.1.1"></label><label>端口 <input id="portList" class="input mono wide" value="21,22,23,53,80,443,445,8080"></label><button class="btn primary" id="portBtn">开始探测</button></div>
         <div class="progress"><div class="progress-bar" id="portProgress"></div></div>
         <div class="panel table-panel">
           <table class="data-table">
@@ -134,47 +120,26 @@
 
       <!-- 本地服务 -->
       <section class="page" id="page-server">
-        <div class="toolbar wrap">
-          <label>共享目录 <input id="srvDir" class="input mono wide" value=""></label>
-          <label>端口 <input id="srvPort" class="input mono small" value="8000"></label>
-          <button class="btn primary" id="srvBtn">▶ 启动服务</button>
-        </div>
+        <div class="toolbar wrap"><label>共享目录 <input id="srvDir" class="input mono wide" value=""></label><label>端口 <input id="srvPort" class="input mono small" value="8000"></label><button class="btn primary" id="srvBtn"><span class="btn-ico">▶</span> <span class="btn-label">启动服务</span></button></div>
         <div class="panel url-panel">
           <div class="panel-title">访问地址</div>
           <div class="url-text" id="srvUrl">服务未启动</div>
-          <div class="row-btns">
-            <button class="btn ghost" id="copyBtn">复制链接</button>
-            <button class="btn ghost" id="openBtn">浏览器打开</button>
-          </div>
+          <div class="row-btns"><button class="btn ghost" id="copyBtn">复制链接</button><button class="btn ghost" id="openBtn">浏览器打开</button></div>
         </div>
-        <div class="panel log-panel">
-          <div class="panel-title">服务状态</div>
-          <pre class="log" id="srvLog">服务未启动。</pre>
-        </div>
+        <div class="panel log-panel"><div class="panel-title">服务状态</div><pre class="log" id="srvLog">服务未启动。</pre></div>
         <p class="hint">启动后同一 WiFi 下的设备可访问「局域网地址」。停止服务后链接立即失效。</p>
       </section>
 
       <!-- 折腾日志 -->
       <section class="page" id="page-notes">
         <div class="notes-layout">
-          <div class="notes-side panel">
-            <div class="panel-title">我的记录</div>
-            <div class="note-list" id="noteList"></div>
-            <button class="btn ghost full" id="newNoteBtn">+ 新建记录</button>
-            <button class="btn danger full" id="delNoteBtn">删除当前</button>
-          </div>
-          <div class="notes-main panel">
-            <label class="field-label">标题</label>
-            <input id="noteTitle" class="input" placeholder="给这次折腾起个名字">
-            <label class="field-label">内容</label>
-            <textarea id="noteBody" class="textarea mono" placeholder="随手记下命令、踩坑和灵感…"></textarea>
-            <div class="row end"><button class="btn primary" id="saveNoteBtn">保存到本地</button></div>
-          </div>
+          <div class="notes-side panel"><div class="panel-title">我的记录</div><div class="note-list" id="noteList"></div><button class="btn ghost full" id="newNoteBtn">+ 新建记录</button><button class="btn danger full" id="delNoteBtn">删除当前</button></div>
+          <div class="notes-main panel"><label class="field-label">标题</label><input id="noteTitle" class="input" placeholder="给这次折腾起个名字"><label class="field-label">内容</label><textarea id="noteBody" class="textarea mono" placeholder="随手记下命令、踩坑和灵感…"></textarea><div class="row end"><button class="btn primary" id="saveNoteBtn">保存到本地</button></div></div>
         </div>
       </section>
     </div>
-  </div>
-
+  </main>
+</div>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -8,6 +8,9 @@ __pycache__/
 # 运行时生成的用户数据（服务端会自动重建默认速查表）
 netlab_data/notes.json
 
+# 本地备份（不入库）
+.bak/
+
 # Windows 系统文件
 Thumbs.db
 desktop.ini
