@@ -531,6 +531,20 @@ window.addEventListener("keydown",e=>{
   if(e.key==="F11" || (e.altKey && e.key==="Enter")){ e.preventDefault(); e.stopPropagation(); }
 },true);
 
+/* ===== 局域网访问：隐藏管理操作，只留只读探测 ===== */
+(function restrictRemote(){
+  const h=location.hostname;
+  const local=(h==="localhost"||h==="127.0.0.1"||h==="::1"||location.protocol==="file:");
+  if(local) return;
+  const q=$("#quitBtn"); if(q) q.remove();
+  const navServer=document.querySelector('.nav-item[data-page="server"]');
+  if(navServer) navServer.remove();
+  // 若当前正停在管理页，切回体检
+  if($(".page.active")?.id==="page-server"){
+    const health=document.querySelector('.nav-item[data-page="health"]'); if(health) health.click();
+  }
+})();
+
 /* ===== 启动：缓存原文 → 应用语言 → 加载数据 ===== */
 walkText(n=>{ cacheSrc(n); });
 $$("[placeholder]").forEach(el=>{ el._phSrc=el.placeholder; });

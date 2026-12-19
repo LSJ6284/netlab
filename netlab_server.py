@@ -478,7 +478,7 @@ def open_window(url):
 def main():
     global httpd
     ensure_quick()
-    httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    httpd = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     info = net_info()
     print("=" * 52)
     print("  NetLab 控制台  ·  家庭网络驾驶舱")
@@ -486,6 +486,7 @@ def main():
     print(f"  本机 IP   : {info['ip']}")
     print(f"  默认网关  : {info['gw']}")
     print(f"  管理地址  : http://127.0.0.1:{PORT}")
+    print(f"  手机/iPad : http://{info['ip']}:{PORT}   （需同一 WiFi）")
     print("  模式      : 只读探测，不修改任何网络配置")
     print("  关闭方法  : 在此窗口按 Ctrl+C，或点界面左下角「退出」")
     print("=" * 52)
