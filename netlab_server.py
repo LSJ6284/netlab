@@ -315,6 +315,132 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+# ---------------------------------------------------------------- 应用窗口
+# 固定尺寸、不可最大化、不可缩放、不可全屏。
+# 专业诊断工具大多如此：窗口是仪器面板，不是可拉伸的网页。
+WIN_W, WIN_H = 940, 620
+
+
+def _window_position():
+    """按屏幕尺寸计算居中坐标。"""
+    if os.name == "nt":
+        import ctypes
+        u = ctypes.windll.user32
+        sw, sh = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+        return max(0, (sw - WIN_W) // 2), max(0, (sh - WIN_H) // 2)
+    return 120, 60
+
+
+def _find_app_window(pid, timeout=15):
+    """等 app 窗口出现，按标题 + Chromium 窗口类定位，优先匹配本次启动的进程。"""
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    CB = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    hits = []
+
+    u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+
+    def cb(hwnd, _):
+        if not u.IsWindowVisible(hwnd):
+            return True
+        title = ctypes.create_unicode_buffer(256)
+        u.GetWindowTextW(hwnd, title, 256)
+        if "NetLab" not in title.value:
+            return True
+        cls = ctypes.create_unicode_buffer(256)
+        u.GetClassNameW(hwnd, cls, 256)
+        if cls.value != "Chrome_WidgetWin_1":
+            return True
+        r = wintypes.RECT()
+        u.GetWindowRect(hwnd, ctypes.byref(r))
+        if r.right - r.left < 400:  # 排除 Chromium 的隐藏辅助窗口
+            return True
+        wpid = wintypes.DWORD()
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(wpid))
+        hits.append((hwnd, wpid.value))
+        return True
+
+    proc = CB(cb)
+    end = time.time() + timeout
+    while time.time() < end and not hits:
+        u.EnumWindows(proc, 0)
+        if not hits:
+            time.sleep(0.25)
+    if not hits:
+        return None
+    for hwnd, wpid in hits:
+        if wpid == pid:
+            return hwnd
+    return hits[0][0]
+
+
+def _lock_window(hwnd):
+    """移除最大化按钮与可缩放边框，并持续钳制尺寸直到窗口关闭。"""
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    u.GetWindowLongW.restype = ctypes.c_long
+    u.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+    u.SetWindowLongW.restype = ctypes.c_long
+    u.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
+    u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int,
+                               ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+    u.IsZoomed.argtypes = [wintypes.HWND]
+    u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    u.IsWindow.argtypes = [wintypes.HWND]
+
+    GWL_STYLE = -16
+    WS_MAXIMIZEBOX, WS_THICKFRAME = 0x00010000, 0x00040000
+    SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED = (
+        0x0001, 0x0002, 0x0004, 0x0010, 0x0020)
+    SW_RESTORE = 9
+
+    style = u.GetWindowLongW(hwnd, GWL_STYLE)
+    u.SetWindowLongW(hwnd, GWL_STYLE, style & ~WS_MAXIMIZEBOX & ~WS_THICKFRAME)
+    u.SetWindowPos(hwnd, None, 0, 0, 0, 0,
+                   SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED)
+    # Chromium 常忽略 --window-position，这里主动居中并设定最终尺寸
+    sw, sh = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+    x, y = max(0, (sw - WIN_W) // 2), max(0, (sh - WIN_H) // 2)
+    u.SetWindowPos(hwnd, None, x, y, WIN_W, WIN_H, SWP_NOZORDER | SWP_NOACTIVATE)
+
+    while True:
+        time.sleep(1.2)
+        if not u.IsWindow(hwnd):
+            return
+        r = wintypes.RECT()
+        u.GetWindowRect(hwnd, ctypes.byref(r))
+        w, h = r.right - r.left, r.bottom - r.top
+        if (u.IsZoomed(hwnd) or w > WIN_W + 6 or h > WIN_H + 6
+                or w < WIN_W - 6 or h < WIN_H - 6):
+            u.ShowWindow(hwnd, SW_RESTORE)
+            u.SetWindowPos(hwnd, None, 0, 0, WIN_W, WIN_H,
+                           SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)
+
+
+def _fresh_profile():
+    """每次启动用独立 profile 目录，避免残留实例吞掉窗口参数。
+
+    不结束任何浏览器进程；旧目录在下次启动时尽力清理。
+    """
+    root = os.path.join(DATA, "browser-profile")
+    os.makedirs(root, exist_ok=True)
+    profile = os.path.join(root, str(int(time.time() * 1000)))
+    os.makedirs(profile, exist_ok=True)
+
+    def cleanup():
+        import shutil
+        for name in os.listdir(root):
+            p = os.path.join(root, name)
+            if p != profile and os.path.isdir(p):
+                shutil.rmtree(p, ignore_errors=True)
+
+    threading.Thread(target=cleanup, daemon=True).start()
+    return profile
+
+
 def open_window(url):
     candidates = [
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -322,10 +448,20 @@ def open_window(url):
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     ]
+    x, y = _window_position()
+    profile = _fresh_profile()
+    args = [f"--app={url}", f"--window-size={WIN_W},{WIN_H}",
+            f"--window-position={x},{y}", f"--user-data-dir={profile}",
+            "--no-first-run", "--no-default-browser-check"]
     for p in candidates:
         if os.path.exists(p):
-            subprocess.Popen([p, f"--app={url}", "--window-size=1240,820",
-                              "--window-position=120,60"])
+            proc = subprocess.Popen([p] + args)
+            if os.name == "nt":
+                def lock():
+                    hwnd = _find_app_window(proc.pid)
+                    if hwnd:
+                        _lock_window(hwnd)
+                threading.Thread(target=lock, daemon=True).start()
             return True
     webbrowser.open(url)
     return False

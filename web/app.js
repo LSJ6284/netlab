@@ -504,6 +504,11 @@ DICT["先选中一条记录"]={wen:"先選中一條記錄",en:"Select a note fir
 /* ===== 工具 ===== */
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
+/* ===== 窗口约束：面板尺寸由启动器固定，不提供全屏入口 ===== */
+window.addEventListener("keydown",e=>{
+  if(e.key==="F11" || (e.altKey && e.key==="Enter")){ e.preventDefault(); e.stopPropagation(); }
+},true);
+
 /* ===== 启动：缓存原文 → 应用语言 → 加载数据 ===== */
 walkText(n=>{ cacheSrc(n); });
 $$("[placeholder]").forEach(el=>{ el._phSrc=el.placeholder; });
