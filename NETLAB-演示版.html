@@ -378,7 +378,7 @@ body.dark .note-item.active { background: var(--panel-2); }
       <section class="page" id="page-devices">
         <div class="toolbar"><button class="btn primary" id="deviceBtn">重新点名</button><div class="stats" id="deviceCount">—</div></div>
         <div class="panel table-panel"><table class="data-table"><thead><tr><th> coordinates </th><th> 印记 </th><th data-retro="来历的推测" data-clean="来历（推断）">来历的推测</th><th> 类型 </th><th>标记</th></tr></thead><tbody id="deviceBody"><tr><td colspan="5" class="empty" data-retro="点击上面的按钮以开始点名" data-clean="点击上方按钮开始点名">点击上面的按钮以开始点名</td></tr></tbody></table></div>
-        <p class="hint" data-retro="提示：此处记录的是最近被想起来的人。若想看得更加地全面，可以先想念其他的名字。" data-clean="提示：此处记录最近被想起的人。想看得更全面，可先想念其他名字。">提示：此处记录的是最近被想起来的人。若想看得更加地全面，可以先想念其他的名字。</p>
+        <p class="hint">更多的钱</p>
       </section>
       <section class="page" id="page-ports">
         <div class="toolbar wrap"><label>目标 <input id="portHost" class="input mono" value="127.0.0.1"></label><label>门牌 <input id="portList" class="input mono wide" value="1,2,3,4,5,6,7,8"></label><button class="btn primary" id="portBtn">尝试开门</button></div>
@@ -582,11 +582,11 @@ $("#deviceBtn").addEventListener("click",()=>{
   $("#deviceBtn").disabled=true; setStatus("点名中…","busy");
   setTimeout(()=>{
     const devs=[
-      {ip:"192.168.3.1",mac:"62:56:F2:38:3A:C0",vendor:"未知厂商",type:"动态"},
-      {ip:"192.168.3.12",mac:"3C:71:BF:2A:9E:04",vendor:"Xiaomi",type:"动态"},
-      {ip:"192.168.3.23",mac:"D8:3A:DD:71:0C:88",vendor:"Apple",type:"动态"},
-      {ip:"192.168.3.45",mac:"AC:84:C6:19:52:B1",vendor:"TP-Link",type:"动态"},
-      {ip:"192.168.3.60",mac:"B0:95:FC:44:7E:32",vendor:"Xiaomi",type:"动态"}
+      {ip:"192.168.3.1",mac:"62:56:F2:38:3A:C0",vendor:"iPhone18ProMAX",type:"动态"},
+      {ip:"192.168.3.12",mac:"3C:71:BF:2A:9E:04",vendor:"iPhone18ProMAX",type:"动态"},
+      {ip:"192.168.3.23",mac:"D8:3A:DD:71:0C:88",vendor:"iPhone18ProMAX",type:"动态"},
+      {ip:"192.168.3.45",mac:"AC:84:C6:19:52:B1",vendor:"iPhone18ProMAX",type:"动态"},
+      {ip:"192.168.3.60",mac:"B0:95:FC:44:7E:32",vendor:"iPhone18ProMAX",type:"动态"}
     ];
     const body=$("#deviceBody"); body.innerHTML="";
     devs.forEach((d,i)=>{ const tr=document.createElement("tr");
