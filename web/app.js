@@ -128,6 +128,8 @@ function TX(s){
   return (row&&row[lang])||str;
 }
 function setText(el,t){ if(!el) return; el._dyn=null; el.textContent=TX(t); el._src=t; if(el.firstChild) el.firstChild._src=t; }
+// 带参数的模板翻译：{0} {1} … 占位，切语言时按当前语言重新组装
+function TF(key,...a){ return TX(key).replace(/\{(\d+)\}/g,(m,i)=> a[+i]!==undefined ? String(a[+i]) : m); }
 function setDyn(el,fn){ if(!el) return; el._dyn=fn; el.textContent=fn(); }
 function cacheSrc(n){ if(n._src===undefined) n._src=n.nodeValue; return n._src; }
 function walkText(fn,root){
@@ -150,13 +152,17 @@ function applyLang(){
   const ls=$("#langSelect"); if(ls) ls.setAttribute("aria-label",TX("语言切换"));
   walkText(n=>{
     const p=n.parentElement;
-    if(p&&p.dataset.raw!==undefined){ n.nodeValue=`[${p.dataset.ts}] ${TX(p.dataset.raw)}\n`; return; }
+    if(p&&p.dataset.raw!==undefined){
+      const a=p.dataset.args?JSON.parse(p.dataset.args):[];
+      n.nodeValue=`[${p.dataset.ts}] ${TF(p.dataset.raw,...a)}\n`; return;
+    }
     if(p&&p.closest("[data-live]")) return;
     if(p&&p._dyn){ const out=p._dyn(); if(n.nodeValue!==out) n.nodeValue=out; return; }
     const src=cacheSrc(n); const out=TX(src);
     if(n.nodeValue!==out) n.nodeValue=out;
   });
   $$("[placeholder]").forEach(el=>{ if(el._phSrc===undefined) el._phSrc=el.placeholder; el.placeholder=TX(el._phSrc); });
+  $$(".verdict-line").forEach(d=>{ if(d._tpl) d.textContent=TF(d._tpl,...(d._args||[])); });
   const key=($(".page.active")?.id||"page-health").replace("page-","");
   if(PAGE_INFO[key]){ setText($("#pageTitle"),PAGE_INFO[key][0]); setText($("#pageDesc"),PAGE_INFO[key][1]); }
   if($("#chart")&&$("#chart").offsetParent) requestAnimationFrame(drawChart);
@@ -186,10 +192,11 @@ DICT["命令、踩坑、灵感，存本地 JSON，关掉软件也不会丢"]={we
 
 function setStatus(text, kind = "") { setText($("#statusText"),text); $("#statusPill").className = "status-pill " + kind; }
 function now() { return new Date().toLocaleTimeString("zh-CN", { hour12: false }); }
-function log(el, msg) {
+function log(el, msg, ...args) {
   const line=document.createElement("span"); line.className="log-line";
   line.dataset.ts=now(); line.dataset.raw=msg;
-  line.textContent=`[${line.dataset.ts}] ${TX(msg)}\n`;
+  if(args.length) line.dataset.args=JSON.stringify(args);
+  line.textContent=`[${line.dataset.ts}] ${TF(msg,...args)}\n`;
   el.appendChild(line); el.parentElement.scrollTop=el.parentElement.scrollHeight;
 }
 
@@ -312,16 +319,16 @@ $("#healthLog").textContent = "等待体检…";
 function verdict(a, b, kind){
   return {a,b,kind};
 }
-function snark(label, exp, actual, ok){
-  // 生成风凉话：预期 vs 实际
+function snark(label, exp, actual){
+  // 生成风凉话：预期 vs 实际；返回 [模板 key, 参数]，供多语言重渲染与报告复用
   const e = exp ? parseFloat(exp) : null;
   const a = actual;
   if(e===null || isNaN(e)) return null;
-  if(a===null) return `${label}：你猜 ${e} ms，结果压根没连上——期望越高，摔得越响。`;
+  if(a===null) return ["{0}：你猜 {1} ms，结果压根没连上——期望越高，摔得越响。",[label,e]];
   const diff = a - e;
-  if(Math.abs(diff)<=3) return `${label}：你猜 ${e}，实际 ${a} ms。神算子，误差比容差还小。`;
-  if(diff>0) return `${label}：你猜 ${e}，实际 ${a} ms，慢了 ${diff} ms。网络没跟你打招呼就提速失败。`;
-  return `${label}：你猜 ${e}，实际 ${a} ms，比你预估的快 ${-diff} ms。它以沉默反驳了你的悲观。`;
+  if(Math.abs(diff)<=3) return ["{0}：你猜 {1}，实际 {2} ms。神算子，误差比容差还小。",[label,e,a]];
+  if(diff>0) return ["{0}：你猜 {1}，实际 {2} ms，慢了 {3} ms。网络没跟你打招呼就提速失败。",[label,e,a,diff]];
+  return ["{0}：你猜 {1}，实际 {2} ms，比你预估的快 {3} ms。它以沉默反驳了你的悲观。",[label,e,a,-diff]];
 }
 $("#healthBtn").addEventListener("click", async () => {
   const btn = $("#healthBtn");
@@ -341,54 +348,54 @@ $("#healthBtn").addEventListener("click", async () => {
     put("resolve", r.resolve.ok ? r.resolve.value : "解析失败", r.resolve.ok, r.resolve.ok?"● 正常":"● 异常");
     put("internet", r.internet.ok ? extMs+" ms" : "不可达", r.internet.ok, r.internet.ok?"● 正常":"● 异常");
     const all = r.gateway.ok && r.resolve.ok && r.internet.ok;
-    log($("#healthLog"), `网关：${r.gateway.ok ? gwMs+" ms" : "不可达"}`);
-    log($("#healthLog"), `DNS 解析 www.baidu.com：${r.resolve.ok ? r.resolve.value : "失败"}`);
-    log($("#healthLog"), `外网 223.5.5.5：${r.internet.ok ? extMs+" ms" : "不可达"}`);
+    log($("#healthLog"), "网关：{0}", r.gateway.ok ? gwMs+" ms" : TX("不可达"));
+    log($("#healthLog"), "DNS 解析 www.baidu.com：{0}", r.resolve.ok ? r.resolve.value : TX("失败"));
+    log($("#healthLog"), "外网 223.5.5.5：{0}", r.internet.ok ? extMs+" ms" : TX("不可达"));
     log($("#healthLog"), all ? "体检完成：全部正常 ✓" : "体检完成：存在异常，请看上方标记");
     setStatus(all ? "体检完成 · 全部正常" : "体检发现异常", all ? "" : "bad");
     // 预期对照
     const expGw=$("#expGw").value.trim(), expExt=$("#expExt").value.trim();
     const expDns=$("#expDns").value.trim(), expNet=$("#expNet").value.trim();
     if(expGw||expExt||expDns||expNet){
-      const lines=[];
-      const g=snark("网关",expGw,gwMs); if(g) lines.push(g);
-      const x=snark("外网",expExt,extMs); if(x) lines.push(x);
+      const items=[];
+      const g=snark(TX("网关"),expGw,gwMs); if(g) items.push(g);
+      const x=snark(TX("外网"),expExt,extMs); if(x) items.push(x);
       if(expDns){ const guess=expDns.includes("败")||expDns.toLowerCase().includes("fail")?false:true;
-        if(guess!==r.resolve.ok) lines.push(`DNS：你说「${expDns}」，实际${r.resolve.ok?"解析成功":"解析失败"}。它偏偏不按你的剧本走。`);
-        else lines.push(`DNS：你说「${expDns}」，实际也如此。难得一次意见一致。`); }
+        if(guess!==r.resolve.ok) items.push(["DNS：你说「{0}」，实际{1}。它偏偏不按你的剧本走。",[expDns,TX(r.resolve.ok?"解析成功":"解析失败")]]);
+        else items.push(["DNS：你说「{0}」，实际也如此。难得一次意见一致。",[expDns]]); }
       if(expNet){ const guess=expNet.includes("断")||expNet.toLowerCase().includes("down")?false:true;
-        if(guess!==r.internet.ok) lines.push(`外网：你说「${expNet}」，实际${r.internet.ok?"通着":"断了"}。现实又赢了你一局。`);
-        else lines.push(`外网：你说「${expNet}」，你赢了，这次它很给面子。`); }
-      if(!lines.length) lines.push("你没填预期，那就没得比——空白的答案永远不会被判错。");
-      verdictLines = lines;
+        if(guess!==r.internet.ok) items.push(["外网：你说「{0}」，实际{1}。现实又赢了你一局。",[expNet,TX(r.internet.ok?"通着":"断了")]]);
+        else items.push(["外网：你说「{0}」，你赢了，这次它很给面子。",[expNet]]); }
+      if(!items.length) items.push(["你没填预期，那就没得比——空白的答案永远不会被判错。",[]]);
+      verdictLines = items;
       const panel=$("#verdictPanel"); panel.classList.remove("is-hidden");
       const v=$("#verdictText"); v.innerHTML="";
-      lines.forEach(t=>{ const d=document.createElement("div"); d.className="verdict-line"; d.textContent=t;
-        d._src=t; if(d.firstChild) d.firstChild._src=t; v.appendChild(d); });
+      items.forEach(([tpl,args])=>{ const d=document.createElement("div"); d.className="verdict-line";
+        d.textContent=TF(tpl,...args); d._tpl=tpl; d._args=args; v.appendChild(d); });
       panel.classList.remove("enter"); void panel.offsetWidth; panel.classList.add("enter");
     } else {
       $("#verdictPanel").classList.add("is-hidden");
     }
     lastHealth = { time: r.time, info: lastInfo, r, verdict: verdictLines };
   } catch (e) {
-    log($("#healthLog"), "体检失败：" + e.message);
+    log($("#healthLog"), "体检失败：{0}", e.message);
   } finally { btn.disabled = false; }
 });
 $("#copyReportBtn").addEventListener("click", async () => {
   if(!lastHealth){ toast("先做一次体检"); return; }
-  const h = lastHealth, i = h.info || {};
+  const h = lastHealth, i = h.info || {}, NA = TX("未识别");
   const lines = [
-    "NetLab 体检报告 · " + h.time,
-    "本机 IP：" + (i.ip || "未识别"),
-    "子网掩码：" + (i.mask || "未识别"),
-    "默认网关：" + (i.gw || "未识别"),
-    "DNS 服务器：" + (i.dns || "未识别"),
-    "主机名：" + (i.host || "未识别"),
-    "网关连通：" + (h.r.gateway.ok ? h.r.gateway.ms + " ms" : "不可达"),
-    "DNS 解析：" + (h.r.resolve.ok ? h.r.resolve.value : "解析失败"),
-    "外网连通：" + (h.r.internet.ok ? h.r.internet.ms + " ms" : "不可达"),
+    TF("NetLab 体检报告 · {0}", h.time),
+    TF("本机 IP：{0}", i.ip || NA),
+    TF("子网掩码：{0}", i.mask || NA),
+    TF("默认网关：{0}", i.gw || NA),
+    TF("DNS 服务器：{0}", i.dns || NA),
+    TF("主机名：{0}", i.host || NA),
+    TF("网关连通：{0}", h.r.gateway.ok ? h.r.gateway.ms + " ms" : TX("不可达")),
+    TF("DNS 解析：{0}", h.r.resolve.ok ? h.r.resolve.value : TX("解析失败")),
+    TF("外网连通：{0}", h.r.internet.ok ? h.r.internet.ms + " ms" : TX("不可达")),
   ];
-  if(h.verdict.length){ lines.push("预期对照："); h.verdict.forEach(t => lines.push("- " + t)); }
+  if(h.verdict.length){ lines.push(TX("预期对照：")); h.verdict.forEach(([tpl,args]) => lines.push("- " + TF(tpl,...args))); }
   const ok = await copyText(lines.join("\n"));
   if(ok){ setStatus("报告已复制", ""); toast("报告已复制"); }
   else { setStatus("复制失败，请手动选中文本", "bad"); }
@@ -396,6 +403,47 @@ $("#copyReportBtn").addEventListener("click", async () => {
 DICT["先做一次体检"]={wen:"先做一次體檢",en:"Run a health check first"};
 DICT["报告已复制"]={wen:"報告已複製",en:"Report copied"};
 DICT["复制失败，请手动选中文本"]={wen:"複製失敗，請手動選中文本",en:"Copy failed — select the text manually"};
+
+/* 动态拼接文案的可翻译模板：{0}… 为参数，切换语言时按当前语言重新组装 */
+const TPL = {
+  "开始体检…":{wen:"開始體檢…",en:"Starting checkup…"},
+  "网关：{0}":{wen:"網關：{0}",en:"Gateway: {0}"},
+  "DNS 解析 www.baidu.com：{0}":{wen:"DNS 解析 www.baidu.com：{0}",en:"DNS www.baidu.com: {0}"},
+  "外网 223.5.5.5：{0}":{wen:"外網 223.5.5.5：{0}",en:"Internet 223.5.5.5: {0}"},
+  "体检完成：全部正常 ✓":{wen:"體檢完成：全部正常 ✓",en:"Checkup done: all normal ✓"},
+  "体检完成：存在异常，请看上方标记":{wen:"體檢完成：存在異常，請看上方標記",en:"Checkup done: issues found, see marks above"},
+  "体检失败：{0}":{wen:"體檢失敗：{0}",en:"Checkup failed: {0}"},
+  "体检完成 · 全部正常":{wen:"體檢完成 · 全部正常",en:"Checkup done · all normal"},
+  "体检发现异常":{wen:"體檢發現異常",en:"Issues found"},
+  "失败":{wen:"失敗",en:"Failed"}, "解析成功":{wen:"解析成功",en:"Resolved"},
+  "通着":{wen:"通著",en:"Up"}, "断了":{wen:"斷了",en:"Down"},
+  "{0}：你猜 {1} ms，结果压根没连上——期望越高，摔得越响。":{wen:"{0}：你猜 {1} ms，結果壓根沒連上——期望越高，摔得越響。",en:"{0}: you guessed {1} ms, but it never connected — the higher the hope, the harder the fall."},
+  "{0}：你猜 {1}，实际 {2} ms。神算子，误差比容差还小。":{wen:"{0}：你猜 {1}，實際 {2} ms。神算子，誤差比容差還小。",en:"{0}: guessed {1}, actual {2} ms. Spot on — tighter than the tolerance."},
+  "{0}：你猜 {1}，实际 {2} ms，慢了 {3} ms。网络没跟你打招呼就提速失败。":{wen:"{0}：你猜 {1}，實際 {2} ms，慢了 {3} ms。網絡沒跟你打招呼就提速失敗。",en:"{0}: guessed {1}, actual {2} ms, {3} ms slower. The network skipped the speedup without asking."},
+  "{0}：你猜 {1}，实际 {2} ms，比你预估的快 {3} ms。它以沉默反驳了你的悲观。":{wen:"{0}：你猜 {1}，實際 {2} ms，比你預估的快 {3} ms。它以沉默反駁了你的悲觀。",en:"{0}: guessed {1}, actual {2} ms, {3} ms faster than expected. Silence refuted your pessimism."},
+  "DNS：你说「{0}」，实际{1}。它偏偏不按你的剧本走。":{wen:"DNS：你說「{0}」，實際{1}。它偏偏不按你的劇本走。",en:"DNS: you said \"{0}\", but actually {1}. It refused to follow your script."},
+  "DNS：你说「{0}」，实际也如此。难得一次意见一致。":{wen:"DNS：你說「{0}」，實際也如此。難得一次意見一致。",en:"DNS: you said \"{0}\", and so it was. Rare agreement."},
+  "外网：你说「{0}」，实际{1}。现实又赢了你一局。":{wen:"外網：你說「{0}」，實際{1}。現實又贏了你一局。",en:"Internet: you said \"{0}\", but actually {1}. Reality wins again."},
+  "外网：你说「{0}」，你赢了，这次它很给面子。":{wen:"外網：你說「{0}」，你贏了，這次它很給面子。",en:"Internet: you said \"{0}\" — you win, it played nice this time."},
+  "你没填预期，那就没得比——空白的答案永远不会被判错。":{wen:"你沒填預期，那就沒得比——空白的答案永遠不會被判錯。",en:"You left expectations blank — nothing to compare, and a blank answer can never be wrong."},
+  "预期对照：":{wen:"預期對照：",en:"Expectation vs Reality:"},
+  "NetLab 体检报告 · {0}":{wen:"NetLab 體檢報告 · {0}",en:"NetLab checkup report · {0}"},
+  "本机 IP：{0}":{wen:"本機 IP：{0}",en:"Local IP: {0}"},
+  "子网掩码：{0}":{wen:"子網掩碼：{0}",en:"Subnet mask: {0}"},
+  "默认网关：{0}":{wen:"默認網關：{0}",en:"Default gateway: {0}"},
+  "DNS 服务器：{0}":{wen:"DNS 伺服器：{0}",en:"DNS server: {0}"},
+  "主机名：{0}":{wen:"主機名：{0}",en:"Hostname: {0}"},
+  "网关连通：{0}":{wen:"網關連通：{0}",en:"Gateway: {0}"},
+  "DNS 解析：{0}":{wen:"DNS 解析：{0}",en:"DNS resolution: {0}"},
+  "外网连通：{0}":{wen:"外網連通：{0}",en:"Internet: {0}"},
+  "如 5":{wen:"如 5",en:"e.g. 5"}, "如 20":{wen:"如 20",en:"e.g. 20"},
+  "如 正常 / 失败":{wen:"如 正常 / 失敗",en:"e.g. OK / Fail"},
+  "如 通 / 断":{wen:"如 通 / 斷",en:"e.g. Up / Down"},
+  "如 D:/共享文件夹":{wen:"如 D:/共享資料夾",en:"e.g. D:/SharedFolder"},
+  "给这次折腾起个名字":{wen:"給這次折騰起個名字",en:"Name this tinkering"},
+  "随手记下命令、踩坑和灵感…":{wen:"隨手記下命令、踩坑和靈感…",en:"Commands, pitfalls, ideas…"},
+};
+Object.assign(DICT, TPL);
 
 /* ===== 实时监控 ===== */
 let monTimer = null, gwSeries = [], extSeries = [], pingCount = 0, lossCount = 0;
