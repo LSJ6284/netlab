@@ -55,7 +55,10 @@
       <section class="page active" id="page-health">
         <div class="hero">
           <div><h2>给你的网络做一次全身体检</h2><p>检测本机配置、网关连通、DNS 解析与外网可达性。全程只读，放心跑。</p></div>
-          <button class="btn primary" id="healthBtn">开始体检 <span class="btn-ico">→</span></button>
+          <div class="hero-actions">
+            <button class="btn primary" id="healthBtn">开始体检 <span class="btn-ico">→</span></button>
+            <button class="btn ghost" id="copyReportBtn">复制报告</button>
+          </div>
         </div>
         <div class="panel expect-panel" id="expectPanel">
           <div class="panel-title">体检预期（可选）</div>
@@ -108,6 +111,7 @@
       <!-- 端口探测 -->
       <section class="page" id="page-ports">
         <div class="toolbar wrap"><label>目标主机 <input id="portHost" class="input mono" value="192.168.1.1"></label><label>端口 <input id="portList" class="input mono wide" value="21,22,23,53,80,443,445,8080"></label><button class="btn primary" id="portBtn">开始探测</button></div>
+        <div class="preset-row"><span>端口预设</span><button class="mini-btn" data-ports="21,22,23,53,80,443,445,8080">标准服务</button><button class="mini-btn" data-ports="80,443,8080,8443,3000,5173">Web</button><button class="mini-btn" data-ports="3306,5432,6379,27017,1433">数据库</button><button class="mini-btn" data-ports="22,3389,5900,445">远程</button></div>
         <div class="progress"><div class="progress-bar" id="portProgress"></div></div>
         <div class="panel table-panel">
           <table class="data-table">

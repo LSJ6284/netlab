@@ -5,6 +5,7 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 /* ===== 多语言：中文 / 复古中文 / 猫 / 文言文 / English ===== */
 const LANGS = [["zh","中文"],["retro","复古中文"],["cat","猫"],["wen","文言文"],["en","English"]];
 let lang = localStorage.getItem("netlab-lang") || "zh";
+let lastInfo = null, lastHealth = null;
 if(!LANGS.some(o=>o[0]===lang)) lang="zh";
 
 // 干净中文 → 复古中文（2013 翻译引擎腔）
@@ -109,6 +110,11 @@ const DICT = {
   "不可达":{"wen":"不可達","en":"Unreachable"}, "解析失败":{"wen":"解析失敗","en":"Resolve failed"},
   "通":{"wen":"通","en":"Up"}, "断":{"wen":"斷","en":"Down"},
   "无线电静默":{"wen":"無線電靜默","en":"Radio silence"},
+  "复制报告":{"wen":"複製報告","en":"Copy report"},
+  "端口预设":{"wen":"端口預設","en":"Port presets"},
+  "标准服务":{"wen":"標準服務","en":"Common"},
+  "数据库":{"wen":"資料庫","en":"Database"},
+  "远程":{"wen":"遠程","en":"Remote"},
 };
 
 function catify(s){ return String(s).replace(/[\u4e00-\u9fff]/g,"喵"); }
@@ -275,10 +281,11 @@ DICT["已退出，可以关闭窗口"]={wen:"已退出，可以關閉窗口",en:
 /* ===== 初始化信息 ===== */
 async function initInfo() {
   const info = await api("/api/info");
+  lastInfo = info;
   $("#side-ip").textContent = info.ip;
-  $("#side-gw").textContent = info.gw || "未识别";
+  setText($("#side-gw"), info.gw || "未识别");
   $("#side-host").textContent = info.host;
-  const set = (key, val) => { const card = $(`.metric[data-key="${key}"]`); card.querySelector(".m-value").textContent = val || "未识别"; };
+  const set = (key, val) => { const card = $(`.metric[data-key="${key}"]`); setText(card.querySelector(".m-value"), val || "未识别"); };
   set("ip", info.ip); set("mask", info.mask); set("gw", info.gw); set("dns", info.dns);
   $("#portHost").value = info.gw || "192.168.1.1";
   setStatus("就绪", "");
@@ -316,9 +323,10 @@ function snark(label, exp, actual, ok){
   if(diff>0) return `${label}：你猜 ${e}，实际 ${a} ms，慢了 ${diff} ms。网络没跟你打招呼就提速失败。`;
   return `${label}：你猜 ${e}，实际 ${a} ms，比你预估的快 ${-diff} ms。它以沉默反驳了你的悲观。`;
 }
-document.querySelector(".hero .btn").addEventListener("click", async () => {
-  const btn = document.querySelector(".hero .btn");
+$("#healthBtn").addEventListener("click", async () => {
+  const btn = $("#healthBtn");
   btn.disabled = true; $("#healthLog").textContent=""; log($("#healthLog"),"开始体检…"); setStatus("体检中…","busy");
+  let verdictLines = [];
   try {
     const r = await api("/api/health");
     const put = (key, value, ok, badge) => {
@@ -352,6 +360,7 @@ document.querySelector(".hero .btn").addEventListener("click", async () => {
         if(guess!==r.internet.ok) lines.push(`外网：你说「${expNet}」，实际${r.internet.ok?"通着":"断了"}。现实又赢了你一局。`);
         else lines.push(`外网：你说「${expNet}」，你赢了，这次它很给面子。`); }
       if(!lines.length) lines.push("你没填预期，那就没得比——空白的答案永远不会被判错。");
+      verdictLines = lines;
       const panel=$("#verdictPanel"); panel.classList.remove("is-hidden");
       const v=$("#verdictText"); v.innerHTML="";
       lines.forEach(t=>{ const d=document.createElement("div"); d.className="verdict-line"; d.textContent=t;
@@ -360,10 +369,33 @@ document.querySelector(".hero .btn").addEventListener("click", async () => {
     } else {
       $("#verdictPanel").classList.add("is-hidden");
     }
+    lastHealth = { time: r.time, info: lastInfo, r, verdict: verdictLines };
   } catch (e) {
     log($("#healthLog"), "体检失败：" + e.message);
   } finally { btn.disabled = false; }
 });
+$("#copyReportBtn").addEventListener("click", async () => {
+  if(!lastHealth){ toast("先做一次体检"); return; }
+  const h = lastHealth, i = h.info || {};
+  const lines = [
+    "NetLab 体检报告 · " + h.time,
+    "本机 IP：" + (i.ip || "未识别"),
+    "子网掩码：" + (i.mask || "未识别"),
+    "默认网关：" + (i.gw || "未识别"),
+    "DNS 服务器：" + (i.dns || "未识别"),
+    "主机名：" + (i.host || "未识别"),
+    "网关连通：" + (h.r.gateway.ok ? h.r.gateway.ms + " ms" : "不可达"),
+    "DNS 解析：" + (h.r.resolve.ok ? h.r.resolve.value : "解析失败"),
+    "外网连通：" + (h.r.internet.ok ? h.r.internet.ms + " ms" : "不可达"),
+  ];
+  if(h.verdict.length){ lines.push("预期对照："); h.verdict.forEach(t => lines.push("- " + t)); }
+  const ok = await copyText(lines.join("\n"));
+  if(ok){ setStatus("报告已复制", ""); toast("报告已复制"); }
+  else { setStatus("复制失败，请手动选中文本", "bad"); }
+});
+DICT["先做一次体检"]={wen:"先做一次體檢",en:"Run a health check first"};
+DICT["报告已复制"]={wen:"報告已複製",en:"Report copied"};
+DICT["复制失败，请手动选中文本"]={wen:"複製失敗，請手動選中文本",en:"Copy failed — select the text manually"};
 
 /* ===== 实时监控 ===== */
 let monTimer = null, gwSeries = [], extSeries = [], pingCount = 0, lossCount = 0;
@@ -457,6 +489,9 @@ $("#portBtn").addEventListener("click", async () => {
 });
 DICT["请填写目标主机和至少一个有效端口"]={wen:"請填寫目標主機和至少一個有效端口",en:"Enter a host and at least one valid port"};
 DICT["探测完成"]={wen:"探測完成",en:"Probe done"}; DICT["个端口开放"]={wen:"個端口開放",en:" ports open"};
+$$(".preset-row .mini-btn").forEach(btn=>btn.addEventListener("click",()=>{
+  $("#portList").value = btn.dataset.ports || "";
+}));
 
 /* ===== 本地服务 ===== */
 $("#srvBtn").addEventListener("click", async () => {
@@ -485,8 +520,8 @@ DICT["本地服务运行中"]={wen:"本地服務運行中",en:"Local service run
 $("#copyBtn").addEventListener("click",async()=>{
   const url=$("#srvUrl").dataset.live==="1" ? $("#srvUrl").textContent.split(/\s+/).filter(x=>x.startsWith("http"))[0] : null;
   if(!url){ toast("服务还没启动，没有链接可复制"); return; }
-  await navigator.clipboard.writeText(url).catch(()=>{});
-  setStatus("链接已复制","");
+  const ok = await copyText(url);
+  setStatus(ok ? "链接已复制" : "复制失败，请手动选中文本", ok ? "" : "bad");
 });
 DICT["服务还没启动，没有链接可复制"]={wen:"服務還沒啟動，沒有連結可複製",en:"Service not started, nothing to copy"}; DICT["链接已复制"]={wen:"連結已複製",en:"Link copied"};
 $("#openBtn").addEventListener("click",()=>{
@@ -525,6 +560,17 @@ DICT["先选中一条记录"]={wen:"先選中一條記錄",en:"Select a note fir
 
 /* ===== 工具 ===== */
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+async function copyText(text){
+  try{
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; }
+  }catch(e){}
+  try{
+    const ta=document.createElement("textarea");
+    ta.value=text; ta.style.cssText="position:fixed;top:-9999px;left:-9999px;opacity:0";
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    const ok=document.execCommand("copy"); ta.remove(); return ok;
+  }catch(e){ return false; }
+}
 
 /* ===== 窗口约束：面板尺寸由启动器固定，不提供全屏入口 ===== */
 window.addEventListener("keydown",e=>{

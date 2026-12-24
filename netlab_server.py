@@ -214,6 +214,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return {}
 
+    def local_only(self):
+        """管理类操作只允许本机来源，与前端远端隐藏管理项保持一致。"""
+        peer = self.client_address[0] if self.client_address else ""
+        if peer in ("127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"):
+            return True
+        self.send_json({"error": "仅本机可执行管理操作"}, 403)
+        return False
+
     def do_GET(self):
         u = urlparse(self.path)
         path, qs = u.path, parse_qs(u.query)
@@ -254,6 +262,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         global file_server, file_thread
         path = urlparse(self.path).path
+        if path in ("/api/notes", "/api/file-server/start",
+                    "/api/file-server/stop", "/api/shutdown"):
+            if not self.local_only():
+                return
         if path == "/api/notes":
             data = self.body_json()
             notes = read_notes()
@@ -308,6 +320,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         if urlparse(self.path).path == "/api/notes":
+            if not self.local_only():
+                return
             nid = parse_qs(urlparse(self.path).query).get("id", [""])[0]
             notes = [n for n in read_notes() if n.get("id") != nid]
             write_notes(notes)
