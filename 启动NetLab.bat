@@ -1,18 +1,18 @@
 @echo off
-chcp 65001 >nul
+chcp 936 >nul
 cd /d "%~dp0"
-title NetLab æŽ§åˆ¶å° - æœ¬åœ°æœåŠ¡
+title NetLab ¿ØÖÆÌ¨ - ±¾µØ·þÎñ
 
 if not exist "netlab_server.py" (
-  echo [å¯åŠ¨å¤±è´¥] å½“å‰ç›®å½•æ‰¾ä¸åˆ° netlab_server.py
-  echo è¯·æŠŠæ•´ä¸ª NetLab æ–‡ä»¶å¤¹ä¸€èµ·å¤åˆ¶ï¼Œä¸è¦åªå¤åˆ¶å•ä¸ªæ–‡ä»¶ã€‚
+  echo [Æô¶¯Ê§°Ü] µ±Ç°Ä¿Â¼ÕÒ²»µ½ netlab_server.py
+  echo Çë°ÑÕû¸ö NetLab ÎÄ¼þ¼ÐÒ»Æð¸´ÖÆ£¬²»ÒªÖ»¸´ÖÆµ¥¸öÎÄ¼þ¡£
   echo.
   pause
   exit /b 1
 )
 if not exist "web\index.html" (
-  echo [å¯åŠ¨å¤±è´¥] å½“å‰ç›®å½•æ‰¾ä¸åˆ° web\index.html
-  echo è¯·æŠŠæ•´ä¸ª NetLab æ–‡ä»¶å¤¹ä¸€èµ·å¤åˆ¶ï¼Œä¿æŒ web å­ç›®å½•å®Œæ•´ã€‚
+  echo [Æô¶¯Ê§°Ü] µ±Ç°Ä¿Â¼ÕÒ²»µ½ web\index.html
+  echo Çë°ÑÕû¸ö NetLab ÎÄ¼þ¼ÐÒ»Æð¸´ÖÆ£¬±£³Ö web ×ÓÄ¿Â¼ÍêÕû¡£
   echo.
   pause
   exit /b 1
@@ -23,13 +23,13 @@ where python >nul 2>nul
 if errorlevel 1 (
   where py >nul 2>nul
   if errorlevel 1 (
-    echo [å¯åŠ¨å¤±è´¥] æœªæ‰¾åˆ° Python 3
-    echo æ­£å¼ç‰ˆéœ€è¦ Python 3ï¼Œä»…ç”¨æ ‡å‡†åº“ï¼Œæ— éœ€å®‰è£…ä»»ä½•ç¬¬ä¸‰æ–¹åŒ…ã€‚
-    echo 1. æ‰“å¼€ https://www.python.org/downloads/
-    echo 2. å®‰è£…æ—¶åŠ¡å¿…å‹¾é€‰ "Add Python to PATH"
-    echo 3. è£…å¥½åŽé‡æ–°åŒå‡»æœ¬æ–‡ä»¶
+    echo [Æô¶¯Ê§°Ü] Î´ÕÒµ½ Python 3
+    echo ÕýÊ½°æÐèÒª Python 3£¬½öÓÃ±ê×¼¿â£¬ÎÞÐè°²×°ÈÎºÎµÚÈý·½°ü¡£
+    echo 1. ´ò¿ª https://www.python.org/downloads/
+    echo 2. °²×°Ê±Îñ±Ø¹´Ñ¡ "Add Python to PATH"
+    echo 3. ×°ºÃºóÖØÐÂË«»÷±¾ÎÄ¼þ
     echo.
-    echo åªæƒ³å…ˆçœ‹çœ‹ç•Œé¢ï¼Ÿå¯ç›´æŽ¥åŒå‡» NETLAB-æ¼”ç¤ºç‰ˆ.htmlï¼Œæ— éœ€ Pythonã€‚
+    echo Ö»ÏëÏÈ¿´¿´½çÃæ£¿¿ÉÖ±½ÓË«»÷ NETLAB-ÑÝÊ¾°æ.html£¬ÎÞÐè Python¡£
     echo.
     pause
     exit /b 1
@@ -41,10 +41,10 @@ if errorlevel 1 (
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" (
   echo.
-  echo [å¯åŠ¨å¤±è´¥] Python é€€å‡ºç ï¼š%RC%
-  echo å¸¸è§åŽŸå› ï¼šPython ç‰ˆæœ¬è¿‡ä½Žã€ç«¯å£å…¨è¢«å ç”¨ï¼Œæˆ–æ–‡ä»¶ä¸å®Œæ•´ã€‚
-  echo å»ºè®®ï¼šç¡®è®¤ Python ä¸º 3.8 åŠä»¥ä¸Šï¼Œå¹¶é‡æ–°è§£åŽ‹å®Œæ•´çš„é¡¹ç›®æ–‡ä»¶å¤¹ã€‚
+  echo [Æô¶¯Ê§°Ü] Python ÍË³öÂë£º%RC%
+  echo ³£¼ûÔ­Òò£ºPython °æ±¾¹ýµÍ¡¢¶Ë¿ÚÈ«±»Õ¼ÓÃ£¬»òÎÄ¼þ²»ÍêÕû¡£
+  echo ½¨Òé£ºÈ·ÈÏ Python Îª 3.8 ¼°ÒÔÉÏ£¬²¢ÖØÐÂ½âÑ¹ÍêÕûµÄÏîÄ¿ÎÄ¼þ¼Ð¡£
 )
 echo.
-echo æœåŠ¡å·²åœæ­¢ï¼ŒæŒ‰ä»»æ„é”®å…³é—­çª—å£...
+echo ·þÎñÒÑÍ£Ö¹£¬°´ÈÎÒâ¼ü¹Ø±Õ´°¿Ú...
 pause >nul
