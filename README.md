@@ -34,6 +34,7 @@ Windows 可双击 `启动NetLab.bat`。两者都会启动本地服务，并以�
 - **提示找不到 `netlab_server.py` 或 `web\index.html`**：请复制整个 NetLab 文件夹，不要只发单个文件，保持 `web/` 子目录完整。
 - **端口被占用**：默认端口 8765 被占用时会自动顺延到 8775–8776 等，并在控制台显示实际管理地址，无需手动处理。
 - **窗口一闪而过**：请双击 `启动NetLab.bat` 而不是 `netlab_server.py`；启动器会捕获错误并停留显示原因。
+- **弹出「Windows Script Host / Microsoft JScript 编译错误 800A03EA」**：说明双击了 `web/app.js`。它必须由浏览器加载，Windows 默认用老式脚本宿主打开 `.js` 文件，不支持现代 JS 语法。关掉弹窗，双击根目录的 `启动NetLab.bat` 即可；`web/` 里的文件都不要单独双击。
 
 ## 内容
 
