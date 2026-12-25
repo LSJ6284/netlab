@@ -186,6 +186,8 @@ body.dark .nav-item.active { background: var(--panel-2); }
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+/* 开场门控：彩虹甩入盖屏前，界面外壳不抢跑 */
+body.intro .app, body.intro .demo-tag { visibility: hidden; }
 .page > * { opacity: 0; }
 /* reveal 门控：换页时先移除，等转场彻底结束再加回，动画才不会在彩虹背后偷跑 */
 .page.active.reveal > * { animation: rise-in 480ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--step,0) * 55ms); }
@@ -301,6 +303,7 @@ body.dark .note-item.active { background: var(--panel-2); }
   .page-wipe.playing .wipe-track, .page-wipe.leaving .wipe-track { animation: none; }
   .wipe-logo.show, .wipe-logo.hide { animation: none; opacity: 0; }
   .page > * { opacity: 1 !important; }
+  body.intro .app, body.intro .demo-tag { visibility: visible; }
   .page.active.reveal > *, .metric-grid.enter .metric, .data-table tbody tr.enter, .log .log-line { animation: none !important; }
   .brand-text strong .flap { opacity: 1; transform: none; }
   .brand-text strong.flip-in .flap, .brand-text strong.flip-in .flap::after { animation: none !important; }
@@ -309,7 +312,8 @@ body.dark .note-item.active { background: var(--panel-2); }
 }
 </style>
 </head>
-<body>
+<body class="intro">
+<noscript><style>body.intro .app,body.intro .demo-tag{visibility:visible}</style></noscript>
 <div class="brand-bar"><i></i><i></i><i></i><i></i></div>
 <div class="demo-tag" data-retro="演示版本 · 模拟数据" data-clean="演示版 · 模拟数据">演示版本 · 模拟数据</div>
 <div class="page-wipe" id="pageWipe" aria-hidden="true"><div class="wipe-track"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i><i style="--n:10"></i><i style="--n:11"></i></div></div>
@@ -561,8 +565,8 @@ function buildFlap(){
 function playFlap(){ const el=$("#brandFlap"); if(!el) return;
   el.classList.remove("flip-in"); void el.offsetWidth; el.classList.add("flip-in"); }
 buildFlap();
-// 开场过场收尾时才 reveal 主界面，与换页门控一致
-playWipe(()=>{}, ()=>setTimeout(playFlap, 240));
+// 外壳在彩虹盖屏瞬间才现身，主界面 reveal 交由过场收尾触发
+playWipe(()=>{ document.body.classList.remove("intro"); }, ()=>setTimeout(playFlap, 240));
 
 const savedTheme=localStorage.getItem("netlab-theme"); if(savedTheme==="dark") document.body.classList.add("dark");
 $("#themeBtn").addEventListener("click",()=>{ document.body.classList.toggle("dark");

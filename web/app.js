@@ -643,5 +643,5 @@ walkText(n=>{ cacheSrc(n); });
 $$("[placeholder]").forEach(el=>{ el._phSrc=el.placeholder; });
 applyLang();
 initInfo().then(loadNotes).catch(()=>{});
-// 主界面 reveal 交由开场彩虹过场收尾时触发，避免内容抢在过场之前入场
-playWipe(()=>{}, ()=>setTimeout(playFlap, 240));
+// 外壳在彩虹盖屏瞬间才现身，主界面 reveal 交由过场收尾触发
+playWipe(()=>{ document.body.classList.remove("intro"); }, ()=>setTimeout(playFlap, 240));

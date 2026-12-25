@@ -178,6 +178,8 @@ body.dark .nav-item.active { background: var(--panel-2); }
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+/* 开场门控：彩虹甩入盖屏前，界面外壳不抢跑 */
+body.intro .app, body.intro .demo-tag { visibility: hidden; }
 .page > * { opacity: 0; }
 /* reveal 门控：换页时先移除，等转场彻底结束再加回，动画才不会在彩虹背后偷跑 */
 .page.active.reveal > * { animation: rise-in 480ms cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--step,0) * 55ms); }
@@ -297,6 +299,7 @@ body.dark .note-item.active { background: var(--panel-2); }
   .page-wipe.playing .wipe-track, .page-wipe.leaving .wipe-track { animation: none; }
   .wipe-logo.show, .wipe-logo.hide { animation: none; opacity: 0; }
   .page > * { opacity: 1 !important; }
+  body.intro .app, body.intro .demo-tag { visibility: visible; }
   .page.active.reveal > *, .metric-grid.enter .metric, .data-table tbody tr.enter, .log .log-line { animation: none !important; }
   .brand-text strong .flap { opacity: 1; transform: none; }
   .brand-text strong.flip-in .flap, .brand-text strong.flip-in .flap::after { animation: none !important; }
