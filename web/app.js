@@ -47,6 +47,14 @@ const RETRO = {
   "预期对照":"预期的对照", "网关延迟":"网关的延迟", "外网延迟":"外网的延迟",
   "预期":"预期", "实际":"实际", "结果":"结果", "你的猜测":"您的猜测",
   "先写下你猜的结果，检测完成后对照实际——看看网络有没有让你失望。":"请先写下您猜测的结果，在检测完成之后与实际的进行对照——看看网络有没有让您感到失望。",
+  "等待体检":"正在等待体检", "点「开始体检」，一句话看懂网络状态":"点击「进行开始体检」，用一句话看懂网络的状态",
+  "正在体检…":"正在进行体检…", "依次探测网关、DNS 与外网，全程只读":"依次地对网关、DNS 与之外的事物进行探测，全程是只读的",
+  "一路畅通":"一路皆是畅通", "网关、DNS、外网都在线，今天网络很给面子":"网关、DNS、之外的事物都处于在线的状态，今天的网络甚是给面子",
+  "能通，但有点喘":"虽是能通，然而略有些喘", "外网延迟 {0} ms，还能用，就是不太利索":"之外的事物的延迟为 {0} ms，尚且可以使用，只是不太利索",
+  "卡在门口":"卡在了门口之处", "网关没回应，先看光猫和路由器":"网关并未作出回应，请先查看光猫与路由器",
+  "地址本失灵":"地址的本子发生了失灵", "网关通着，但域名解析失败":"网关是通着的，然而域名的解析发生了失败",
+  "出了门就断":"刚一出门便断开了", "网关能到，外网不通":"网关可以到达，之外的事物却并不相通",
+  "不止一处掉链子":"不止一处发生了掉链子", "看下面标红的项，先解决网关再看其他":"请查看下方被标红的项，先解决网关再顾及其他",
 };
 
 // 干净中文 → {wen, en}
@@ -348,6 +356,9 @@ function snark(label, exp, actual){
 $("#healthBtn").addEventListener("click", async () => {
   const btn = $("#healthBtn");
   btn.disabled = true; $("#healthLog").textContent=""; log($("#healthLog"),"开始体检…"); setStatus("体检中…","busy");
+  summaryState = { kind: "checking" };
+  $$(".slight").forEach(el=>el.classList.remove("ok","bad"));
+  renderSummary();
   let verdictLines = [];
   try {
     const r = await api("/api/health");
@@ -363,6 +374,7 @@ $("#healthBtn").addEventListener("click", async () => {
     put("resolve", r.resolve.ok ? r.resolve.value : "解析失败", r.resolve.ok, r.resolve.ok?"● 正常":"● 异常");
     put("internet", r.internet.ok ? extMs+" ms" : "不可达", r.internet.ok, r.internet.ok?"● 正常":"● 异常");
     const all = r.gateway.ok && r.resolve.ok && r.internet.ok;
+    updateSummary(r);
     log($("#healthLog"), "网关：{0}", r.gateway.ok ? gwMs+" ms" : TX("不可达"));
     log($("#healthLog"), "DNS 解析 www.baidu.com：{0}", r.resolve.ok ? r.resolve.value : TX("失败"));
     log($("#healthLog"), "外网 223.5.5.5：{0}", r.internet.ok ? extMs+" ms" : TX("不可达"));
@@ -393,6 +405,7 @@ $("#healthBtn").addEventListener("click", async () => {
     }
     lastHealth = { time: r.time, info: lastInfo, r, verdict: verdictLines };
   } catch (e) {
+    summaryState = { kind: "idle" }; renderSummary();
     log($("#healthLog"), "体检失败：{0}", e.message);
   } finally { btn.disabled = false; }
 });
@@ -457,8 +470,59 @@ const TPL = {
   "如 D:/共享文件夹":{wen:"如 D:/共享資料夾",en:"e.g. D:/SharedFolder"},
   "给这次折腾起个名字":{wen:"給這次折騰起個名字",en:"Name this tinkering"},
   "随手记下命令、踩坑和灵感…":{wen:"隨手記下命令、踩坑和靈感…",en:"Commands, pitfalls, ideas…"},
+  "等待体检":{wen:"等待體檢",en:"Awaiting checkup"},
+  "点「开始体检」，一句话看懂网络状态":{wen:"點「開始體檢」，一句話看懂網絡狀態",en:"Hit Start Checkup for a one-line verdict"},
+  "正在体检…":{wen:"正在體檢…",en:"Checking…"},
+  "依次探测网关、DNS 与外网，全程只读":{wen:"依次探測網關、DNS 與外網，全程唯讀",en:"Probing gateway, DNS and internet — read-only throughout"},
+  "一路畅通":{wen:"一路暢通",en:"All clear"},
+  "网关、DNS、外网都在线，今天网络很给面子":{wen:"網關、DNS、外網都在線，今天網絡很給面子",en:"Gateway, DNS and internet are all up — your network is behaving"},
+  "能通，但有点喘":{wen:"能通，但有點喘",en:"Up, but a bit winded"},
+  "外网延迟 {0} ms，还能用，就是不太利索":{wen:"外網延遲 {0} ms，還能用，就是不太利索",en:"Internet latency {0} ms — usable, just not snappy"},
+  "卡在门口":{wen:"卡在門口",en:"Stuck at the door"},
+  "网关没回应，先看光猫和路由器":{wen:"網關沒回應，先看光貓和路由器",en:"No gateway reply — check the modem and router first"},
+  "地址本失灵":{wen:"地址本失靈",en:"Address book failed"},
+  "网关通着，但域名解析失败":{wen:"網關通著，但域名解析失敗",en:"Gateway is up, but domain resolution failed"},
+  "出了门就断":{wen:"出了門就斷",en:"Drops right outside"},
+  "网关能到，外网不通":{wen:"網關能到，外網不通",en:"Gateway reachable, internet unreachable"},
+  "不止一处掉链子":{wen:"不止一處掉鏈子",en:"More than one link is broken"},
+  "看下面标红的项，先解决网关再看其他":{wen:"看下面標紅的項，先解決網關再看其他",en:"See the red marks below — fix the gateway first"},
 };
 Object.assign(DICT, TPL);
+
+/* ===== 体检结论条：一句话看懂网络状态 ===== */
+let summaryState = { kind: "idle", extMs: null };
+function summaryText(){
+  const k = summaryState.kind, a = [];
+  if(k==="checking") return ["正在体检…","依次探测网关、DNS 与外网，全程只读",a,"◌","busy"];
+  if(k==="ok") return ["一路畅通","网关、DNS、外网都在线，今天网络很给面子",a,"✓","ok"];
+  if(k==="slow") return ["能通，但有点喘","外网延迟 {0} ms，还能用，就是不太利索",[summaryState.extMs],"!","warn"];
+  if(k==="gw") return ["卡在门口","网关没回应，先看光猫和路由器",a,"✕","bad"];
+  if(k==="dns") return ["地址本失灵","网关通着，但域名解析失败",a,"✕","bad"];
+  if(k==="ext") return ["出了门就断","网关能到，外网不通",a,"✕","bad"];
+  if(k==="multi") return ["不止一处掉链子","看下面标红的项，先解决网关再看其他",a,"✕","bad"];
+  return ["等待体检","点「开始体检」，一句话看懂网络状态",a,"◎","idle"];
+}
+function renderSummary(){
+  const [title, tip, args, ico, state] = summaryText();
+  setText($("#summaryTitle"), title);
+  const tipEl = $("#summaryTip");
+  tipEl._src = tip; tipEl._dyn = () => TF(tip, ...args);
+  tipEl.textContent = tipEl._dyn();
+  $("#summaryIco").textContent = ico;
+  $("#summaryBar").dataset.state = state;
+}
+function updateSummary(r){
+  const bad = [!r.gateway.ok, !r.resolve.ok, !r.internet.ok];
+  if(bad.filter(Boolean).length >= 2 && r.gateway.ok) summaryState = { kind: "multi" };
+  else if(!r.gateway.ok) summaryState = { kind: "gw" };
+  else if(!r.resolve.ok) summaryState = { kind: "dns" };
+  else if(!r.internet.ok) summaryState = { kind: "ext" };
+  else if(r.internet.ms > 150) summaryState = { kind: "slow", extMs: r.internet.ms };
+  else summaryState = { kind: "ok" };
+  const lights = { gateway:r.gateway.ok, resolve:r.resolve.ok, internet:r.internet.ok };
+  $$(".slight").forEach(el=>{ el.classList.remove("ok","bad"); el.classList.add(lights[el.dataset.k]?"ok":"bad"); });
+  renderSummary();
+}
 
 /* ===== 实时监控 ===== */
 let monTimer = null, gwSeries = [], extSeries = [], pingCount = 0, lossCount = 0;

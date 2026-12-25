@@ -61,6 +61,17 @@
             <button class="btn ghost" id="copyReportBtn">复制报告</button>
           </div>
         </div>
+        <div class="summary-bar" id="summaryBar" data-state="idle">
+          <div class="summary-main">
+            <span class="summary-ico" id="summaryIco">◎</span>
+            <div><b id="summaryTitle">等待体检</b><span id="summaryTip">点「开始体检」，一句话看懂网络状态</span></div>
+          </div>
+          <div class="summary-lights">
+            <span class="slight" data-k="gateway"><i></i><em>网关</em></span>
+            <span class="slight" data-k="resolve"><i></i><em>DNS</em></span>
+            <span class="slight" data-k="internet"><i></i><em>外网</em></span>
+          </div>
+        </div>
         <div class="panel expect-panel" id="expectPanel">
           <div class="panel-title">体检预期（可选）</div>
           <p class="hint">先写下你猜的结果，检测完成后对照实际——看看网络有没有让你失望。</p>

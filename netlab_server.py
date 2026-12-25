@@ -489,23 +489,52 @@ def open_window(url):
     return False
 
 
+class AppServer(ThreadingHTTPServer):
+    """禁用地址复用：Windows 下 SO_REUSEADDR 会静默抢绑已占用端口，关掉才能可靠顺延。"""
+    allow_reuse_address = False
+
+
+def bind_server():
+    """从默认端口起顺延寻找可用端口，避免端口占用导致启动直接崩溃。"""
+    for port in range(PORT, PORT + 12):
+        try:
+            return AppServer(("0.0.0.0", port), Handler), port
+        except OSError:
+            continue
+    raise OSError(f"端口 {PORT}–{PORT + 11} 均被占用")
+
+
 def main():
     global httpd
     ensure_quick()
-    httpd = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    try:
+        httpd, bound = bind_server()
+    except OSError as e:
+        print("=" * 52)
+        print("  NetLab 启动失败")
+        print("=" * 52)
+        print(f"  原因：{e}")
+        print("  处理：关闭占用端口的程序后重试，或稍后再启动。")
+        print("  提示：探测全程只读，不修改任何网络配置。")
+        print("=" * 52)
+        if os.name == "nt":
+            input("按回车键关闭窗口...")
+        return
     info = net_info()
     print("=" * 52)
     print("  NetLab 控制台  ·  家庭网络驾驶舱")
     print("=" * 52)
     print(f"  本机 IP   : {info['ip']}")
     print(f"  默认网关  : {info['gw']}")
-    print(f"  管理地址  : http://127.0.0.1:{PORT}")
-    print(f"  手机/iPad : http://{info['ip']}:{PORT}   （需同一 WiFi）")
+    print(f"  管理地址  : http://127.0.0.1:{bound}")
+    print(f"  手机/iPad : http://{info['ip']}:{bound}   （需同一 WiFi）")
+    if bound != PORT:
+        print(f"  端口顺延  : {PORT} 被占用，已自动改用 {bound}")
     print("  模式      : 只读探测，不修改任何网络配置")
     print("  关闭方法  : 在此窗口按 Ctrl+C，或点界面左下角「退出」")
     print("=" * 52)
     threading.Thread(target=lambda: (time.sleep(0.6),
-                                     open_window(f"http://127.0.0.1:{PORT}")),
+                                     open_window(f"http://127.0.0.1:{bound}")),
                      daemon=True).start()
     try:
         httpd.serve_forever()
