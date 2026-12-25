@@ -47,8 +47,8 @@ button, input, textarea { font-family: inherit; }
 .page-wipe i:nth-child(4n+2){background:var(--yellow)}
 .page-wipe i:nth-child(4n+3){background:var(--green)}
 .page-wipe i:nth-child(4n+0){background:var(--purple)}
-/* F1 甩镜：蓄力爆发急停扫入 → 满屏零停留直接换页 → 加速甩出，整块同步无空档 */
-.page-wipe.playing, .page-wipe.leaving { visibility: visible; pointer-events: all; }
+/* F1 甩镜：换页时蓄力扫入 → 满屏换页 → 加速甩出；开场用 opening 直接满屏，只让 logo 登台 */
+.page-wipe.playing, .page-wipe.leaving, .page-wipe.opening { visibility: visible; pointer-events: all; }
 .page-wipe.playing .wipe-track { animation: wipe-in 480ms cubic-bezier(.72,0,.18,1) forwards; }
 .page-wipe.leaving .wipe-track { animation: wipe-out 380ms cubic-bezier(.5,0,.85,.4) forwards; }
 /* 只动 translate3d：纯合成、斜切形状不重算。位移在斜坐标系内，扫入观感与原来一致 */
@@ -299,7 +299,7 @@ body.dark .note-item.active { background: var(--panel-2); }
 @media (max-width: 880px) { .sidebar { width: 180px; } .input.wide { width: 240px; } .hero { flex-direction: column; align-items: flex-start; gap: 14px; } }
 /* 减少动态效果：内容直接就位，翻面/呼吸/甩镜全部停用，只看静态成品 */
 @media (prefers-reduced-motion: reduce) {
-  .page-wipe.playing, .page-wipe.leaving { visibility: hidden; }
+  .page-wipe.playing, .page-wipe.leaving, .page-wipe.opening { visibility: hidden; }
   .page-wipe.playing .wipe-track, .page-wipe.leaving .wipe-track { animation: none; }
   .wipe-logo.show, .wipe-logo.hide { animation: none; opacity: 0; }
   .page > * { opacity: 1 !important; }
@@ -543,6 +543,22 @@ function playWipe(swap, after){
     wipeLogo.classList.remove("show"); wipeLogo.classList.add("hide");
     setTimeout(()=>{ wipe.classList.remove("leaving"); wipeLogo.classList.remove("hide"); wipeBusy=false; revealActivePage(); if(after) after(); },380); },480);
 }
+// 开场不播扫入：0ms 即满屏彩虹，只让左下角 logo 登台，然后整体退场露出界面
+function playIntroWipe(after){
+  if(!wipeOn){ document.body.classList.remove("intro"); revealActivePage(); if(after) after(); return; }
+  if(wipeBusy) return; wipeBusy=true;
+  wipe.classList.add("opening");
+  wipeLogo.classList.remove("hide"); wipeLogo.classList.add("show");
+  setTimeout(()=>{
+    document.body.classList.remove("intro");
+    wipe.classList.remove("opening"); wipe.classList.add("leaving");
+    wipeLogo.classList.remove("show"); wipeLogo.classList.add("hide");
+    setTimeout(()=>{
+      wipe.classList.remove("leaving"); wipeLogo.classList.remove("hide");
+      wipeBusy=false; revealActivePage(); if(after) after();
+    },380);
+  },480);
+}
 function animIcon(el,cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   el.addEventListener("animationend",()=>el.classList.remove(cls),{once:true}); }
 function setBtn(btn,ico,label,animCls){
@@ -565,8 +581,8 @@ function buildFlap(){
 function playFlap(){ const el=$("#brandFlap"); if(!el) return;
   el.classList.remove("flip-in"); void el.offsetWidth; el.classList.add("flip-in"); }
 buildFlap();
-// 外壳在彩虹盖屏瞬间才现身，主界面 reveal 交由过场收尾触发
-playWipe(()=>{ document.body.classList.remove("intro"); }, ()=>setTimeout(playFlap, 240));
+// 开场彩虹直接满屏，退场后主界面才入场
+playIntroWipe(()=>setTimeout(playFlap, 240));
 
 const savedTheme=localStorage.getItem("netlab-theme"); if(savedTheme==="dark") document.body.classList.add("dark");
 $("#themeBtn").addEventListener("click",()=>{ document.body.classList.toggle("dark");

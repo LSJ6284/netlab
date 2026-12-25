@@ -225,6 +225,22 @@ function playWipe(swap, after){
     wipeLogo.classList.remove("show"); wipeLogo.classList.add("hide");
     setTimeout(()=>{ wipe.classList.remove("leaving"); wipeLogo.classList.remove("hide"); wipeBusy=false; revealActivePage(); if(after) after(); },380); },480);
 }
+// 开场不播扫入：0ms 即满屏彩虹，只让左下角 logo 登台，然后整体退场露出界面
+function playIntroWipe(after){
+  if(!wipeOn){ document.body.classList.remove("intro"); revealActivePage(); if(after) after(); return; }
+  if(wipeBusy) return; wipeBusy=true;
+  wipe.classList.add("opening");
+  wipeLogo.classList.remove("hide"); wipeLogo.classList.add("show");
+  setTimeout(()=>{
+    document.body.classList.remove("intro");
+    wipe.classList.remove("opening"); wipe.classList.add("leaving");
+    wipeLogo.classList.remove("show"); wipeLogo.classList.add("hide");
+    setTimeout(()=>{
+      wipe.classList.remove("leaving"); wipeLogo.classList.remove("hide");
+      wipeBusy=false; revealActivePage(); if(after) after();
+    },380);
+  },480);
+}
 if(wipeSwitch) wipeSwitch.addEventListener("click",()=>{
   wipeOn=!wipeOn; localStorage.setItem("netlab-wipe",wipeOn?"on":"off");
   wipeSwitch.setAttribute("aria-checked",wipeOn?"true":"false");
@@ -643,5 +659,5 @@ walkText(n=>{ cacheSrc(n); });
 $$("[placeholder]").forEach(el=>{ el._phSrc=el.placeholder; });
 applyLang();
 initInfo().then(loadNotes).catch(()=>{});
-// 外壳在彩虹盖屏瞬间才现身，主界面 reveal 交由过场收尾触发
-playWipe(()=>{ document.body.classList.remove("intro"); }, ()=>setTimeout(playFlap, 240));
+// 开场彩虹直接满屏，退场后主界面才入场
+playIntroWipe(()=>setTimeout(playFlap, 240));
