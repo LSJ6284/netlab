@@ -30,7 +30,7 @@ Windows 可双击 `启动NetLab.bat`。两者都会启动本地服务，并以�
 
 ### 打不开怎么办
 
-- **提示找不到 Python**：正式版需要 Python 3.8+（仅标准库，无需 pip 安装任何包）。安装时勾选 `Add Python to PATH`，装完重新双击 `启动NetLab.bat`。只想看界面可先打开 `NETLAB-演示版.html`，不需要 Python。
+- **提示找不到 Python / 退出码 9009**：正式版需要 Python 3.8+（仅标准库，无需 pip 安装任何包）。Windows 应用商店的 `python` 占位符能被 `where` 找到，但执行会返回 9009；启动器已会实测解释器并扫描常见安装目录兜底。若仍失败，请安装 Python 3.8+ 并勾选 `Add Python to PATH`，或在「设置 → 应用 → 应用执行别名」中关闭 `python.exe` 别名。只想看界面可先打开 `NETLAB-演示版.html`，不需要 Python。
 - **提示找不到 `netlab_server.py` 或 `web\index.html`**：请复制整个 NetLab 文件夹，不要只发单个文件，保持 `web/` 子目录完整。
 - **端口被占用**：默认端口 8765 被占用时会自动顺延到 8775–8776 等，并在控制台显示实际管理地址，无需手动处理。
 - **窗口一闪而过**：请双击 `启动NetLab.bat` 而不是 `netlab_server.py`；启动器会捕获错误并停留显示原因。

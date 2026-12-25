@@ -18,25 +18,40 @@ if not exist "web\index.html" (
   exit /b 1
 )
 
-set "PY=python"
-where python >nul 2>nul
-if errorlevel 1 (
-  where py >nul 2>nul
-  if errorlevel 1 (
-    echo [启动失败] 未找到 Python 3
-    echo 正式版需要 Python 3，仅用标准库，无需安装任何第三方包。
-    echo 1. 打开 https://www.python.org/downloads/
-    echo 2. 安装时务必勾选 "Add Python to PATH"
-    echo 3. 装好后重新双击本文件
-    echo.
-    echo 只想先看看界面？可直接双击 NETLAB-演示版.html，无需 Python。
-    echo.
-    pause
-    exit /b 1
+set "PY="
+rem 先测 PATH 中的解释器能否真正执行，排除应用商店占位符
+python -c "import sys" >nul 2>nul
+if not errorlevel 1 set "PY=python"
+if not defined PY (
+  py -3 -c "import sys" >nul 2>nul
+  if not errorlevel 1 set "PY=py -3"
+)
+rem PATH 不可用时，扫描常见安装位置
+if not defined PY (
+  for /d %%D in (
+    "%LOCALAPPDATA%\Programs\Python\Python*"
+    "C:\Python*"
+    "C:\Program Files\Python*"
+    "%USERPROFILE%\.workbuddy\binaries\python\versions\*"
+  ) do (
+    if exist "%%~D\python.exe" call :try "%%~D\python.exe"
   )
-  set "PY=py -3"
+)
+if not defined PY (
+  echo [启动失败] 未找到可用的 Python 3
+  echo 若系统装有 Windows 应用商店的 python 占位符，也会触发此提示。
+  echo 1. 安装 Python 3.8 及以上：https://www.python.org/downloads/
+  echo    安装时务必勾选 "Add Python to PATH"
+  echo 2. 或在「设置 → 应用 → 应用执行别名」中关闭 python.exe 别名
+  echo 3. 装好后重新双击本文件
+  echo.
+  echo 只想先看看界面？可直接双击 NETLAB-演示版.html，无需 Python。
+  echo.
+  pause
+  exit /b 1
 )
 
+echo 使用解释器：%PY%
 %PY% netlab_server.py
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" (
@@ -48,3 +63,10 @@ if not "%RC%"=="0" (
 echo.
 echo 服务已停止，按任意键关闭窗口...
 pause >nul
+exit /b 0
+
+:try
+if defined PY exit /b
+"%~1" -c "import sys" >nul 2>nul
+if not errorlevel 1 set "PY=%~1"
+exit /b 0
