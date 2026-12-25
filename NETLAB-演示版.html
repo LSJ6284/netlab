@@ -529,8 +529,9 @@ langSelect.addEventListener("change",e=>{
 let toastTimer=null;
 function toast(msg){ const el=$("#toast"); el.textContent=TX(msg); el._src=msg; if(el.firstChild) el.firstChild._src=msg; el.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2800); }
-revealActivePage();
+const wipeOn = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 function playWipe(swap, after){
+  if(!wipeOn){ swap(); revealActivePage(); if(after) after(); return; }
   if(wipeBusy) return; wipeBusy=true;
   wipe.classList.remove("leaving"); wipe.classList.add("playing");
   wipeLogo.classList.remove("hide"); wipeLogo.classList.add("show");
@@ -560,7 +561,8 @@ function buildFlap(){
 function playFlap(){ const el=$("#brandFlap"); if(!el) return;
   el.classList.remove("flip-in"); void el.offsetWidth; el.classList.add("flip-in"); }
 buildFlap();
-setTimeout(()=>playWipe(()=>{}, ()=>setTimeout(playFlap, 240)), 380);
+// 开场过场收尾时才 reveal 主界面，与换页门控一致
+playWipe(()=>{}, ()=>setTimeout(playFlap, 240));
 
 const savedTheme=localStorage.getItem("netlab-theme"); if(savedTheme==="dark") document.body.classList.add("dark");
 $("#themeBtn").addEventListener("click",()=>{ document.body.classList.toggle("dark");

@@ -258,7 +258,6 @@ function buildFlap(){
 function playFlap(){ const el=$("#brandFlap"); if(!el) return;
   el.classList.remove("flip-in"); void el.offsetWidth; el.classList.add("flip-in"); }
 buildFlap();
-setTimeout(()=>playWipe(()=>{}, ()=>setTimeout(playFlap, 240)), 380);
 
 /* ===== 数据请求 ===== */
 async function api(path, options = {}) {
@@ -639,9 +638,10 @@ window.addEventListener("keydown",e=>{
   }
 })();
 
-/* ===== 启动：缓存原文 → 应用语言 → 加载数据 ===== */
+/* ===== 启动：缓存原文 → 应用语言 → 加载数据 → 开场过场门控 ===== */
 walkText(n=>{ cacheSrc(n); });
 $$("[placeholder]").forEach(el=>{ el._phSrc=el.placeholder; });
 applyLang();
-revealActivePage();
 initInfo().then(loadNotes).catch(()=>{});
+// 主界面 reveal 交由开场彩虹过场收尾时触发，避免内容抢在过场之前入场
+playWipe(()=>{}, ()=>setTimeout(playFlap, 240));
